@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Movie Details – CineAI</title>
+<link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+</head>
+<body>
+<canvas id="heroCanvas"></canvas>
+
+<nav class="navbar">
+  <a href="/" class="nav-logo">CINE<span>AI</span></a>
+  <div class="nav-links">
+    <a href="/">← Back to Home</a>
+  </div>
+</nav>
+
+<div class="detail-page" id="detailPage">
+  <div class="detail-loading">Loading movie details…</div>
+</div>
+
+<section class="section" id="similarSection" style="display:none">
+  <div class="section-header">
+    <h2 class="section-title">🎬 Similar Movies</h2>
+  </div>
+  <div class="movies-grid" id="similarGrid"></div>
+</section>
+
+<footer class="footer">
+  <div class="footer-credit">Built by <strong>Vinayak</strong> ❤️</div>
+</footer>
+
+<script src="{{ url_for('static', filename='js/three-bg.js') }}"></script>
+<script src="{{ url_for('static', filename='js/main.js') }}"></script>
+<script>
+const movieId = {{ movie_id }};
+
+async function loadMovieDetail() {
+  try {
+    const res = await fetch(`/api/movie/${movieId}`);
+    const m = await res.json();
+    if (m.error) { document.getElementById('detailPage').innerHTML = '<div class="detail-loading">Movie not found.</div>'; return; }
+
+    const genres = (m.genre || '').split('|').map(g => `<span class="genre-tag">${g}</span>`).join('');
+    const cast = (m.cast || '').split(',').map(c => `<div class="cast-chip">${c.trim()}</div>`).join('');
+
+    document.getElementById('detailPage').innerHTML = `
+      <div class="detail-hero" style="background-image:url('${m.poster_url}')">
+        <div class="detail-overlay">
+          <div class="detail-content">
+            <div class="detail-poster-wrap">
+              <img src="${m.poster_url}" alt="${m.title}" class="detail-poster" onerror="this.src='https://via.placeholder.com/300x450/1a1a2e/e50914?text=${encodeURIComponent(m.title)}'">
+            </div>
+            <div class="detail-info">
+              <div class="detail-genres">${genres}</div>
+              <h1 class="detail-title">${m.title}</h1>
+              <div class="detail-meta">
+                <span class="detail-rating">⭐ ${m.rating}</span>
+                <span class="detail-year">📅 ${m.release_year}</span>
+              </div>
+              <p class="detail-overview">${m.overview}</p>
+              <div class="cast-section">
+                <h3>Cast</h3>
+                <div class="cast-list">${cast}</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+      ${m.trailer_url ? `
+      <div class="trailer-section">
+        <h2>Official Trailer</h2>
+        <div class="trailer-wrapper">
+          <iframe src="${m.trailer_url}" frameborder="0" allowfullscreen allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"></iframe>
+        </div>
+      </div>` : ''}
+    `;
+
+    document.title = `${m.title} – CineAI`;
+
+    if (m.similar && m.similar.length) {
+      document.getElementById('similarSection').style.display = 'block';
+      document.getElementById('similarGrid').innerHTML = m.similar.map(s => movieCard(s)).join('');
+    }
+  } catch(e) {
+    document.getElementById('detailPage').innerHTML = '<div class="detail-loading">Error loading movie.</div>';
+  }
+}
+
+loadMovieDetail();
+</script>
+</body>
+</html>

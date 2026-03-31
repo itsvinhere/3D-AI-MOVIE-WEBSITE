@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CineAI – AI Movie Recommendations</title>
+<link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Inter:wght@300;400;500;600&family=Playfair+Display:ital@1&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/gsap.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/ScrollTrigger.min.js"></script>
+</head>
+<body>
+
+<!-- NAV -->
+<nav class="navbar" id="navbar">
+  <div class="nav-logo">CINE<span>AI</span></div>
+  <div class="nav-links">
+    <a href="#trending">Trending</a>
+    <a href="#mood">Mood</a>
+    <a href="#genres">Genres</a>
+    <a href="#search-section">Search</a>
+  </div>
+  <div class="nav-actions">
+    <div class="search-mini">
+      <input type="text" id="navSearch" placeholder="Search movies…" autocomplete="off">
+      <span class="search-icon">⌕</span>
+    </div>
+    <div id="authButtons">
+      <a href="/login" class="btn-ghost">Login</a>
+      <a href="/signup" class="btn-primary">Sign Up</a>
+    </div>
+    <div id="userMenu" style="display:none">
+      <span class="user-greeting">Hi, <span id="userName"></span></span>
+      <button class="btn-ghost" onclick="logout()">Logout</button>
+    </div>
+  </div>
+</nav>
+
+<!-- THREE.JS CANVAS -->
+<canvas id="heroCanvas"></canvas>
+
+<!-- HERO -->
+<section class="hero" id="hero">
+  <div class="hero-content">
+    <div class="hero-badge">✦ POWERED BY MACHINE LEARNING</div>
+    <h1 class="hero-title">
+      <span class="line1">AI MOVIE</span>
+      <span class="line2">RECOMMENDATION</span>
+      <span class="line3">SYSTEM</span>
+    </h1>
+    <p class="hero-sub">Discover films that match your soul.<br>Intelligent recommendations based on your mood.</p>
+    <button class="hero-cta" onclick="scrollToTrending()">
+      <span>Start Exploring</span>
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+    </button>
+  </div>
+  <div class="hero-scroll-hint">SCROLL DOWN</div>
+</section>
+
+<!-- TRENDING -->
+<section class="section" id="trending">
+  <div class="section-header">
+    <h2 class="section-title">🔥 Trending Now</h2>
+    <p class="section-sub">Top rated films handpicked by our AI</p>
+  </div>
+  <div class="movies-grid" id="trendingGrid">
+    <div class="loading-spinner">Loading movies…</div>
+  </div>
+</section>
+
+<!-- MOOD -->
+<section class="section mood-section" id="mood">
+  <div class="section-header">
+    <h2 class="section-title">🎭 What's Your Mood?</h2>
+    <p class="section-sub">Let AI curate the perfect film for your current vibe</p>
+  </div>
+  <div class="mood-cards">
+    <div class="mood-card" data-mood="happy" onclick="loadMood('happy')">
+      <div class="mood-icon">😄</div>
+      <div class="mood-label">Happy</div>
+      <div class="mood-desc">Feel-good & comedy</div>
+    </div>
+    <div class="mood-card" data-mood="sad" onclick="loadMood('sad')">
+      <div class="mood-icon">😢</div>
+      <div class="mood-label">Sad</div>
+      <div class="mood-desc">Emotional & touching</div>
+    </div>
+    <div class="mood-card" data-mood="romantic" onclick="loadMood('romantic')">
+      <div class="mood-icon">💕</div>
+      <div class="mood-label">Romantic</div>
+      <div class="mood-desc">Love & romance</div>
+    </div>
+    <div class="mood-card" data-mood="excited" onclick="loadMood('excited')">
+      <div class="mood-icon">⚡</div>
+      <div class="mood-label">Excited</div>
+      <div class="mood-desc">Action & thrills</div>
+    </div>
+    <div class="mood-card" data-mood="relaxed" onclick="loadMood('relaxed')">
+      <div class="mood-icon">🌙</div>
+      <div class="mood-label">Relaxed</div>
+      <div class="mood-desc">Calm & cozy</div>
+    </div>
+    <div class="mood-card" data-mood="motivational" onclick="loadMood('motivational')">
+      <div class="mood-icon">🚀</div>
+      <div class="mood-label">Motivated</div>
+      <div class="mood-desc">Inspiring stories</div>
+    </div>
+  </div>
+  <div class="mood-results" id="moodResults" style="display:none">
+    <div class="mood-results-header">
+      <h3 id="moodResultsTitle"></h3>
+      <button onclick="closeMoodResults()">✕ Close</button>
+    </div>
+    <div class="movies-grid" id="moodGrid"></div>
+  </div>
+</section>
+
+<!-- GENRES -->
+<section class="section" id="genres">
+  <div class="section-header">
+    <h2 class="section-title">🎬 Browse by Genre</h2>
+  </div>
+  <div class="genre-tabs">
+    <button class="genre-tab active" onclick="loadGenre('Action', this)">Action</button>
+    <button class="genre-tab" onclick="loadGenre('Comedy', this)">Comedy</button>
+    <button class="genre-tab" onclick="loadGenre('Romance', this)">Romance</button>
+    <button class="genre-tab" onclick="loadGenre('Sci-Fi', this)">Sci-Fi</button>
+    <button class="genre-tab" onclick="loadGenre('Thriller', this)">Thriller</button>
+    <button class="genre-tab" onclick="loadGenre('Drama', this)">Drama</button>
+    <button class="genre-tab" onclick="loadGenre('Animation', this)">Animation</button>
+    <button class="genre-tab" onclick="loadGenre('Horror', this)">Horror</button>
+  </div>
+  <div class="movies-grid" id="genreGrid">
+    <div class="loading-spinner">Select a genre…</div>
+  </div>
+</section>
+
+<!-- SEARCH -->
+<section class="section" id="search-section">
+  <div class="section-header">
+    <h2 class="section-title">🔍 Search Movies</h2>
+    <p class="section-sub">Search by title, actor, or genre</p>
+  </div>
+  <div class="search-bar-big">
+    <input type="text" id="searchInput" placeholder="e.g. Christopher Nolan, Sci-Fi, Interstellar…" oninput="doSearch(this.value)">
+    <span class="search-icon-big">⌕</span>
+  </div>
+  <div class="movies-grid" id="searchGrid"></div>
+</section>
+
+<!-- FOOTER -->
+<footer class="footer">
+  <div class="footer-logo">CINE<span>AI</span></div>
+  <div class="footer-genres">
+    <a href="#" onclick="loadGenre('Action',null)">Action</a>
+    <a href="#" onclick="loadGenre('Comedy',null)">Comedy</a>
+    <a href="#" onclick="loadGenre('Romance',null)">Romance</a>
+    <a href="#" onclick="loadGenre('Thriller',null)">Thriller</a>
+    <a href="#" onclick="loadGenre('Sci-Fi',null)">Sci-Fi</a>
+    <a href="#" onclick="loadGenre('Drama',null)">Drama</a>
+  </div>
+  <div class="footer-credit">Built by <strong>Vinayak</strong> ❤️ — Powered by ML &amp; AI</div>
+</footer>
+
+<!-- CHATBOT -->
+<div class="chatbot-fab" id="chatFab" onclick="toggleChat()">
+  <span>🤖</span>
+</div>
+<div class="chatbot-window" id="chatWindow">
+  <div class="chat-header">
+    <div class="chat-title">🎬 CineBot</div>
+    <button onclick="toggleChat()">✕</button>
+  </div>
+  <div class="chat-messages" id="chatMessages">
+    <div class="chat-msg bot">Hi! I'm CineBot 🎥 Ask me for movie recommendations by mood, genre, or similar to a movie you love!</div>
+  </div>
+  <div class="chat-input-row">
+    <input type="text" id="chatInput" placeholder="Ask for movie suggestions…" onkeydown="if(event.key==='Enter')sendChat()">
+    <button onclick="sendChat()">➤</button>
+  </div>
+</div>
+
+<!-- MOVIE MODAL -->
+<div class="modal-overlay" id="movieModal" onclick="closeModal(event)">
+  <div class="modal-box">
+    <button class="modal-close" onclick="closeModalBtn()">✕</button>
+    <div id="modalContent"></div>
+  </div>
+</div>
+
+<script src="{{ url_for('static', filename='js/three-bg.js') }}"></script>
+<script src="{{ url_for('static', filename='js/main.js') }}"></script>
+</body>
+</html>
